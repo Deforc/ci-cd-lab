@@ -39,9 +39,21 @@ jobs:
         if: always()
         run: docker compose down
 
+  trivy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Scan pricing API Dockerfile
+        run: |
+          docker run --rm \
+            --mount "type=bind,source=$GITHUB_WORKSPACE/Dockerfile,target=/scan/Dockerfile,readonly" \
+            ghcr.io/aquasecurity/trivy:0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36 \
+            config --severity HIGH,CRITICAL --exit-code 1 /scan
+
   publish:
     if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/v')
-    needs: [test, compatibility]
+    needs: [test, compatibility, trivy]
     runs-on: ubuntu-latest
     permissions:
       contents: read
